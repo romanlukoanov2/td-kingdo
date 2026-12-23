@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tower Defense Kingdom 3D — FOP</title>
+<style>
+* { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+body { margin: 0; background: #10170d; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; height: 100vh; overflow: hidden; }
+.screen { width: 100%; max-width: 420px; height: 100%; display: flex; flex-direction: column; position: relative; }
+.hidden { display: none !important; }
+#title-screen { background: radial-gradient(circle, #2c4a1e, #0f170b); justify-content: center; align-items: center; text-align: center; padding: 20px; }
+.big-play-btn { background: linear-gradient(#f39c12, #d35400); border: 3px solid #ffeaa7; color: #fff; font-size: 19px; font-weight: bold; padding: 13px; border-radius: 15px; box-shadow: 0 4px 0 #873600; margin-bottom: 10px; width: 88%; cursor: pointer; }
+.menu-row { display: flex; gap: 7px; width: 88%; margin-bottom: 8px; }
+.sec-btn { background: #2c3e50; border: 2px solid #7f8c8d; color: #fff; font-size: 12px; font-weight: bold; padding: 10px 5px; border-radius: 11px; flex: 1; cursor: pointer; }
+.nav-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #162410; border-bottom: 2px solid #3c5c2e; }
+.gems-box { background: #1f2d3d; border: 1px solid #00d2d3; padding: 4px 10px; border-radius: 14px; color: #81ecec; font-weight: bold; font-size: 13px; }
+.map-area { flex: 1; position: relative; background: radial-gradient(circle, #3b6928, #244217); overflow: hidden; }
+.flag-btn { position: absolute; transform: translate(-50%, -50%); background: #c0392b; border: 2px solid #ffd700; color: #fff; width: 38px; height: 38px; border-radius: 50%; font-weight: bold; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 3px 6px #000; font-size: 10px; z-index: 10; cursor: pointer; }
+.flag-btn.locked { background: #3b3b3b; border-color: #777; opacity: .75; }
+.flag-btn.cleared { background: #27ae60; }
+.flag-btn.boss-flag { width: 46px; height: 46px; border-width: 3px; background: #8e44ad; }
+.modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.88); display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 50; }
+.modal-box { background: #22301b; border: 2px solid #6b9954; border-radius: 14px; width: 100%; max-height: 90%; overflow-y: auto; padding: 14px; }
+.tabs-row { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab-btn { flex: 1; min-width: 30%; padding: 7px 4px; border: none; border-radius: 8px; background: #182413; color: #aaa; font-weight: bold; font-size: 11px; cursor: pointer; }
+.tab-btn.active { background: #4a6b3b; color: #fff; }
+.tower-row { display: flex; justify-content: space-between; align-items: center; background: #182413; border: 1px solid #3c592e; border-radius: 10px; padding: 8px 10px; margin-bottom: 7px; font-size: 12px; }
+.arsenal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.ars-item { background: #182413; border: 2px solid #444; border-radius: 10px; padding: 8px; text-align: center; font-size: 13px; cursor: pointer; }
+.ars-item.selected { border-color: #ffd700; background: #2e4523; }
+#top-bar { display: flex; justify-content: space-between; align-items: center; padding: 7px 8px; background: #24331d; border-bottom: 2px solid #4a6b3b; font-weight: bold; font-size: 13px; }
+.btn-small { background: #555; border: none; color: #fff; padding: 6px 8px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+#speed-btn { background: #2980b9; border: none; color: #fff; padding: 6px 8px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+#wave-btn { background: #e67e22; border: none; color: #fff; padding: 6px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+#wave-btn:disabled { background: #444; color: #888; }
+#game-container { flex: 1; position: relative; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.banner-tip { position: absolute; top: 8px; left: 10px; right: 10px; background: rgba(0,0,0,.88); border: 2px solid #ffd700; color: #fff; padding: 7px 10px; border-radius: 10px; font-size: 12px; text-align: center; pointer-events: none; z-index: 15; }
+#spells-bar { position: absolute; bottom: 8px; right: 8px; display: flex; gap: 8px; z-index: 15; }
+.spell-btn { width: 46px; height: 46px; border-radius: 12px; border: 2px solid #ffd700; background: #2c3e50; color: #fff; font-size: 19px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.spell-btn.active { border-color: #ff4757; box-shadow: 0 0 10px #ff4757; }
+.spell-cd { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,.7); pointer-events: none; }
+#bottom-panel { height: 100px; background: #1c2617; border-top: 2px solid #4a6b3b; padding: 6px; display: flex; align-items: center; justify-content: space-around; }
+.card { background: #2c3d24; border: 2px solid #59784a; border-radius: 8px; padding: 6px; width: 31%; text-align: center; cursor: pointer; }
+.card.disabled { opacity: .4; }
+.act-btn { border: none; color: #fff; padding: 7px; border-radius: 8px; font-weight: bold; font-size: 11px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="title-screen" class="screen">
+    <div style="font-size:54px">👑</div>
+    <div style="font-size:24px;font-weight:bold;color:#ffd700;margin:6px 0">TOWER DEFENSE<br>KINGDOM 3D</div>
+    <div style="font-size:12px;color:#a8c69f;margin-bottom:16px">Автор игры и идеи: <b>FOP</b></div>
+    <button class="big-play-btn" onclick="openMap()">▶ ИГРАТЬ (15 УРОВНЕЙ)</button>
+    <div class="menu-row">
+        <button class="sec-btn" onclick="openShop('towers')">⚒️ КУЗНИЦА</button>
+        <button class="sec-btn" onclick="openShop('magic')">🔮 МАГИЯ</button>
+        <button class="sec-btn" onclick="openShop('skins')">🎨 СКИНЫ</button>
+    </div>
+    <div class="menu-row">
+        <button class="sec-btn" onclick="openBestiary('forest')">📖 ИНДЕКС ВРАГОВ</button>
+        <button class="sec-btn" onclick="openCredits(false)">ℹ️ ОБ ИГРЕ (FOP)</button>
+    </div>
+    <div style="margin-top:8px" class="gems-box">💎 Кристаллы: <span id="title-gems">50</span></div>
+</div>
+
+<div id="map-screen" class="screen hidden">
+    <div class="nav-bar">
+        <button class="btn-small" onclick="showScreen('title-screen')">⬅ Меню</button>
+        <b>КАРТА (БОССЫ: 5, 10, 15)</b>
+        <div class="gems-box">💎 <span id="map-gems">50</span></div>
+    </div>
+    <div class="map-area">
+        <div id="map-tip" class="banner-tip hidden"></div>
+        <canvas id="mapCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1"></canvas>
+        <div id="flags-layer" style="position:absolute;inset:0;z-index:10"></div>
+    </div>
+    <div style="padding:8px;background:#162410;display:flex;gap:6px">
+        <button class="sec-btn" onclick="openShop('towers')">⚒️ Кузница</button>
+        <button class="sec-btn" onclick="openShop('skins')">🎨 Скины</button>
+        <button class="sec-btn" onclick="openBestiary('forest')">📖 Враги</button>
+    </div>
+</div>
+
+<div id="shop-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <b style="color:#ffd700">МАГАЗИН</b>
+            <span class="gems-box">💎 <span id="shop-gems">50</span></span>
+        </div>
+        <div class="tabs-row">
+            <button id="tab-towers" class="tab-btn active" onclick="renderShop('towers')">⚒️ Кузница</button>
+            <button id="tab-magic" class="tab-btn" onclick="renderShop('magic')">🔮 Магия</button>
+            <button id="tab-skins" class="tab-btn" onclick="renderShop('skins')">🎨 Скины</button>
+        </div>
+        <div id="shop-list"></div>
+        <button class="sec-btn" style="width:100%;margin-top:6px" onclick="closeModals()">Закрыть</button>
+    </div>
+</div>
+
+<div id="bestiary-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <b style="color:#ffd700">📖 ИНДЕКС ВРАГОВ (⚔️ = бьют башни)</b>
+        <div class="tabs-row" id="biome-tabs" style="margin-top:6px"></div>
+        <div id="bestiary-list"></div>
+        <button class="sec-btn" style="width:100%;margin-top:6px" onclick="closeModals()">Закрыть</button>
+    </div>
+</div>
+<div id="prep-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <b style="color:#ffd700;font-size:15px" id="prep-title">Уровень 1</b>
+        <div style="font-size:12px;color:#ccc;margin-top:4px" id="prep-desc">Выберите <b>3 башни</b>:</div>
+        <div class="arsenal-grid" id="arsenal-grid"></div>
+        <button class="big-play-btn" style="width:100%;font-size:16px;padding:10px" id="start-battle-btn" onclick="launchBattle()">⚔️ В БОЙ!</button>
+        <button class="btn-small" style="width:100%;padding:8px" onclick="closeModals()">Отмена</button>
+    </div>
+</div>
+
+<div id="credits-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="text-align:center;font-size:13px;line-height:1.5">
+        <div style="font-size:38px">🏆👑🏆</div>
+        <h3 style="color:#ffd700;margin:6px 0" id="cred-header">О ПРОЕКТЕ</h3>
+        <p>Игра <b>Tower Defense Kingdom 3D</b> создана по мотивам стратегии <b>Tower Defense King</b> (<i>mobirix</i>).</p>
+        <p>🎮 <b>Автор игры и идеи:</b> <b style="color:#ffd700">FOP</b></p>
+        <button class="big-play-btn" style="width:100%;font-size:15px;padding:10px" onclick="closeModals()">Продолжить</button>
+    </div>
+</div>
+
+<div id="game-screen" class="screen hidden">
+    <div id="top-bar">
+        <button class="btn-small" onclick="openMap()">🏳️</button>
+        <div>❤️<span id="lives">20</span></div>
+        <div>💰<span id="gold">200</span></div>
+        <div>🌊<span id="wave">0</span>/<span id="max-wave">5</span></div>
+        <button id="speed-btn" onclick="toggleSpeed()">⏩x1</button>
+        <button id="wave-btn" onclick="startWave()">В БОЙ!</button>
+    </div>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div id="tut-banner" class="banner-tip hidden"></div>
+        <div id="spells-bar">
+            <div class="spell-btn" id="sp-meteor" onclick="selectSpell('meteor')">☄️<div class="spell-cd" id="cd-meteor" style="height:0%"></div></div>
+            <div class="spell-btn" id="sp-freeze" onclick="castFreeze()">❄️<div class="spell-cd" id="cd-freeze" style="height:0%"></div></div>
+        </div>
+    </div>
+    <div id="bottom-panel"></div>
+</div>
+<script>
+const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
+const bottomPanel = document.getElementById('bottom-panel'), tutBanner = document.getElementById('tut-banner');
+const W = 400, H = 560; canvas.width = W; canvas.height = H;
+const AC = window.AudioContext || window.webkitAudioContext, audioCtx = AC ? new AC() : null;
+
+function playTone(f, t, d, v = 0.07) {
+    try {
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(v, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+    } catch(e) {}
+}
+
+const SECRET_KEY = 'FOP_TDK#9482_AntiCheat!Key_2026';
+function signSave(o) {
+    const s = JSON.stringify({ g: o.gems, u: o.unlocked, t: o.tLvl, m: o.mLvl, s: o.skins }) + SECRET_KEY;
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16);
+}
+function defSave() {
+    const b = { gems: 50, unlocked: 1, upgTutDone: false, tLvl: { archer: 1, cannon: 1, ice: 1, tesla: 1, laser: 1 }, mLvl: { meteor: 1, freeze: 1 }, skins: ['default'], eqSkin: 'default', deck: ['archer', 'cannon', 'ice'] };
+    b.sig = signSave(b); return b;
+}
+let save = (() => {
+    try { const p = JSON.parse(localStorage.getItem('tdk_fop_v1')); return (p && p.sig === signSave(p)) ? p : defSave(); }
+    catch(e) { return defSave(); }
+})();
+function persist() { save.sig = signSave(save); localStorage.setItem('tdk_fop_v1', JSON.stringify(save)); updateGemsUI(); }
+function updateGemsUI() { ['title-gems', 'map-gems', 'shop-gems'].forEach(i => document.getElementById(i).innerText = save.gems); }
+
+const SKINS = {
+    default:  { name: '🛡️ Стандарт',      cost: 0,   base: '#7f8c8d', glow: null },
+    gold:     { name: '👑 Золото Империи',cost: 60,  base: '#d4ac0d', glow: '#ffd700' },
+    neon:     { name: '💠 Киберпанк Неон',cost: 90,  base: '#1b2631', glow: '#00f2fe' },
+    obsidian: { name: '🔥 Обсидиан Тьмы', cost: 130, base: '#1c1124', glow: '#ff4757' }
+};
+const TOWERS = {
+    archer: { name: '🏹 Луки',   cost: 45, range: 110, dmg: 10, cd: 48, hp: 100, color: '#3498db', pCol: '#fff',    splash: 0,  slow: 0 },
+    cannon: { name: '💣 Пушка',  cost: 70, range: 95,  dmg: 20, cd: 88, hp: 150, color: '#e74c3c', pCol: '#222',    splash: 48, slow: 0 },
+    ice:    { name: '❄️ Лёд',    cost: 60, range: 100, dmg: 6,  cd: 64, hp: 110, color: '#00d2d3', pCol: '#81ecec', splash: 0,  slow: 0.45 },
+    tesla:  { name: '⚡ Тесла',  cost: 80, range: 105, dmg: 15, cd: 56, hp: 120, color: '#f1c40f', pCol: '#ffeaa7', splash: 0,  slow: 0 },
+    laser:  { name: '🔮 Лазер',  cost: 95, range: 145, dmg: 30, cd: 98, hp: 130, color: '#9b59b6', pCol: '#e056fd', splash: 0,  slow: 0 }
+};
+const BIOMES = {
+    forest:   { name: '🌲 Лес',     bg: '#488530', road: '#d9b37c', brd: '#8c6d43', enemies: ['goblin', 'archerMob', 'wolf', 'bossEnt'] },
+    mountain: { name: '⛰️ Горы',    bg: '#687560', road: '#b8b09c', brd: '#5e584d', enemies: ['knight', 'crossbow', 'golem', 'bossEnt'] },
+    desert:   { name: '🏜️ Пустыня', bg: '#cfa75f', road: '#855f38', brd: '#52381d', enemies: ['scorpion', 'shaman', 'mummy', 'bossPharaoh'] },
+    snow:     { name: '❄️ Снега',   bg: '#82a7b8', road: '#e1edf2', brd: '#517180', enemies: ['yeti', 'frostMage', 'iceKnight', 'bossPharaoh'] },
+    volcano:  { name: '🌋 Вулкан',  bg: '#4a231b', road: '#8f4230', brd: '#2b130e', enemies: ['demon', 'pyroMage', 'dragon', 'bossOverlord'] },
+    dark:     { name: '🏰 Тьма',    bg: '#231b30', road: '#4c3c63', brd: '#140f1c', enemies: ['darkKnight', 'necromancer', 'dragon', 'bossOverlord'] }
+};
+
+const ENEMY_TYPES = {
+    goblin:      { name: '👺 Гоблин',         hp: 38,  spd: 1.15, cDmg: 1, tDmg: 0,  rew: 10, body: '#27ae60', hat: '#145a32', weapon: 'club',   rad: 11 },
+    archerMob:   { name: '🏹 Гоблин-лучник',  hp: 34,  spd: 1.05, cDmg: 1, tDmg: 8,  rew: 13, body: '#2ecc71', hat: '#1e8449', weapon: 'bow',    rad: 11 },
+    wolf:        { name: '🐺 Лютоволк',       hp: 30,  spd: 1.65, cDmg: 1, tDmg: 0,  rew: 12, body: '#95a5a6', hat: '#2c3e50', weapon: 'none',   rad: 10 },
+    knight:      { name: '🛡️ Рыцарь',         hp: 115, spd: 0.75, cDmg: 2, tDmg: 0,  rew: 18, body: '#5d6d7e', hat: '#bdc3c7', weapon: 'shield', rad: 14 },
+    crossbow:    { name: '🎯 Арбалетчик',     hp: 75,  spd: 0.90, cDmg: 1, tDmg: 14, rew: 20, body: '#34495e', hat: '#95a5a6', weapon: 'bow',    rad: 12 },
+    golem:       { name: '🗿 Каменный Голем', hp: 240, spd: 0.58, cDmg: 3, tDmg: 0,  rew: 32, body: '#7f8c8d', hat: '#34495e', weapon: 'none',   rad: 16 },
+    scorpion:    { name: '🦂 Скорпион',       hp: 65,  spd: 1.55, cDmg: 2, tDmg: 0,  rew: 16, body: '#d35400', hat: '#f1c40f', weapon: 'none',   rad: 11 },
+    shaman:      { name: '🔮 Шаман',          hp: 95,  spd: 0.88, cDmg: 2, tDmg: 18, rew: 24, body: '#e67e22', hat: '#f39c12', weapon: 'staff',  rad: 12 },
+    mummy:       { name: '🧟 Мумия',          hp: 260, spd: 0.65, cDmg: 3, tDmg: 0,  rew: 35, body: '#f5cba7', hat: '#d4ac0d', weapon: 'shield', rad: 16 },
+    yeti:        { name: '🦍 Снежный Йети',   hp: 180, spd: 0.80, cDmg: 2, tDmg: 0,  rew: 25, body: '#d6eaf8', hat: '#5dade2', weapon: 'club',   rad: 15 },
+    frostMage:   { name: '❄️ Ледяной Маг',    hp: 120, spd: 0.85, cDmg: 2, tDmg: 22, rew: 28, body: '#3498db', hat: '#a9cce3', weapon: 'staff',  rad: 13 },
+    iceKnight:   { name: '🧊 Ледяной Страж',  hp: 290, spd: 0.68, cDmg: 4, tDmg: 0,  rew: 38, body: '#2980b9', hat: '#ebf5fb', weapon: 'shield', rad: 16 },
+    demon:       { name: '🔥 Демон',          hp: 210, spd: 0.98, cDmg: 3, tDmg: 0,  rew: 30, body: '#c0392b', hat: '#f39c12', weapon: 'club',   rad: 15 },
+    pyroMage:    { name: '☄️ Пиромант',       hp: 150, spd: 0.85, cDmg: 2, tDmg: 28, rew: 34, body: '#e74c3c', hat: '#ffd700', weapon: 'staff',  rad: 13 },
+    dragon:      { name: '🐉 Дракон',         hp: 420, spd: 0.78, cDmg: 5, tDmg: 25, rew: 55, body: '#922b21', hat: '#f1c40f', weapon: 'staff',  rad: 18 },
+    darkKnight:  { name: '⚔️ Рыцарь Тьмы',    hp: 340, spd: 0.82, cDmg: 4, tDmg: 0,  rew: 42, body: '#2c3e50', hat: '#8e44ad', weapon: 'shield', rad: 16 },
+    necromancer: { name: '💀 Некромант',      hp: 190, spd: 0.85, cDmg: 3, tDmg: 34, rew: 45, body: '#4a235a', hat: '#d2b4de', weapon: 'staff',  rad: 14 },
+    bossEnt:     { name: '👑 ДРЕВНИЙ СТРАЖ (Босс 5)',   hp: 580,  spd: 0.55, cDmg: 8,  tDmg: 20, rew: 90,  body: '#5c3a21', hat: '#ffd700', weapon: 'staff', rad: 20, isBoss: true },
+    bossPharaoh: { name: '👑 ФАРАОН ПЕСКОВ (Босс 10)',  hp: 1150, spd: 0.52, cDmg: 12, tDmg: 32, rew: 150, body: '#b7950b', hat: '#00f2fe', weapon: 'staff', rad: 21, isBoss: true },
+    bossOverlord:{ name: '👑 ПОВЕЛИТЕЛЬ ТЬМЫ (Босс 15)',hp: 2100, spd: 0.50, cDmg: 20, tDmg: 45, rew: 300, body: '#3b1c54', hat: '#ff4757', weapon: 'staff', rad: 23, isBoss: true }
+};
+
+const P1 = [[{x:60,y:-20},{x:60,y:150},{x:330,y:150},{x:330,y:340},{x:120,y:340},{x:120,y:580}]];
+const S1 = [{x:145,y:85},{x:255,y:85},{x:200,y:235},{x:255,y:415},{x:195,y:415},{x:60,y:415}];
+const P2 = [[{x:200,y:-20},{x:200,y:100},{x:70,y:100},{x:70,y:250},{x:330,y:250},{x:330,y:420},{x:150,y:420},{x:150,y:580}]];
+const S2 = [{x:130,y:50},{x:270,y:50},{x:145,y:175},{x:265,y:175},{x:195,y:335},{x:80,y:350},{x:240,y:485}];
+const P_DUAL = [[{x:70,y:-20},{x:70,y:220},{x:175,y:220},{x:175,y:420},{x:200,y:580}],[{x:330,y:-20},{x:330,y:220},{x:225,y:220},{x:225,y:420},{x:200,y:580}]];
+const S_DUAL = [{x:135,y:110},{x:265,y:110},{x:200,y:150},{x:115,y:310},{x:285,y:310},{x:125,y:470},{x:275,y:470}];
+
+const LEVELS = [
+    { name: '1. Лес (Обучение)', biome: 'forest',   px: 18, py: 88, waves: 4, gold: 220, mult: 0.75, rew: 35,  paths: P1,     spots: S1 },
+    { name: '2. Опушка лучников',biome: 'forest',   px: 45, py: 85, waves: 5, gold: 210, mult: 0.95, rew: 45,  paths: P2,     spots: S2 },
+    { name: '3. Каменный склон', biome: 'mountain', px: 75, py: 82, waves: 5, gold: 220, mult: 1.10, rew: 55,  paths: P1,     spots: S1 },
+    { name: '4. Пик Големов',    biome: 'mountain', px: 82, py: 68, waves: 6, gold: 240, mult: 1.25, rew: 65,  paths: P_DUAL, spots: S_DUAL },
+    { name: '5. БОСС: Древний',  biome: 'forest',   px: 52, py: 64, waves: 6, gold: 260, mult: 1.35, rew: 90,  paths: P2,     spots: S2, bossKey: 'bossEnt' },
+    { name: '6. Жаркие барханы', biome: 'desert',   px: 20, py: 60, waves: 6, gold: 250, mult: 1.45, rew: 85,  paths: P1,     spots: S1 },
+    { name: '7. Храм Шаманов',   biome: 'desert',   px: 22, py: 46, waves: 7, gold: 270, mult: 1.60, rew: 95,  paths: P_DUAL, spots: S_DUAL },
+    { name: '8. Снежный перевал',biome: 'snow',     px: 52, py: 44, waves: 7, gold: 280, mult: 1.75, rew: 105, paths: P2,     spots: S2 },
+    { name: '9. Ледяной бастион',biome: 'snow',     px: 80, py: 40, waves: 8, gold: 300, mult: 1.90, rew: 120, paths: P_DUAL, spots: S_DUAL },
+    { name: '10. БОСС: Фараон',  biome: 'desert',   px: 60, py: 28, waves: 8, gold: 330, mult: 2.05, rew: 160, paths: P_DUAL, spots: S_DUAL, bossKey: 'bossPharaoh' },
+    { name: '11. Лавовая река',  biome: 'volcano',  px: 25, py: 26, waves: 8, gold: 320, mult: 2.20, rew: 140, paths: P1,     spots: S1 },
+    { name: '12. Логово Дракона',biome: 'volcano',  px: 22, py: 13, waves: 9, gold: 340, mult: 2.35, rew: 160, paths: P_DUAL, spots: S_DUAL },
+    { name: '13. Врата Тьмы',    biome: 'dark',     px: 52, py: 15, waves: 9, gold: 360, mult: 2.50, rew: 180, paths: P2,     spots: S2 },
+    { name: '14. Некрополь',     biome: 'dark',     px: 80, py: 13, waves: 10,gold: 380, mult: 2.70, rew: 200, paths: P_DUAL, spots: S_DUAL },
+    { name: '15. ФИНАЛ: ПОВЕЛИТЕЛЬ', biome: 'dark', px: 50, py: 6,  waves: 10,gold: 420, mult: 2.90, rew: 350, paths: P_DUAL, spots: S_DUAL, bossKey: 'bossOverlord', isFinal: true }
+];
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    updateGemsUI();
+}
+function closeModals() {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
+}
+function openMap() {
+    gameOver = true; closeModals(); showScreen('map-screen');
+    const layer = document.getElementById('flags-layer'), tip = document.getElementById('map-tip');
+    if (save.unlocked === 1) { tip.classList.remove('hidden'); tip.innerHTML = '🚩 Нажмите на <b>1-й флажок</b> внизу карты!'; }
+    else if (save.unlocked === 2 && !save.upgTutDone) { tip.classList.remove('hidden'); tip.innerHTML = '⚒️ Зайдите в <b>Кузницу</b> внизу, чтобы усилить башни!'; }
+    else tip.classList.add('hidden');
+    layer.innerHTML = '';
+    LEVELS.forEach((lvl, idx) => {
+        let locked = (idx + 1) > save.unlocked, cleared = (idx + 1) < save.unlocked;
+        let btn = document.createElement('div');
+        btn.className = `flag-btn ${locked ? 'locked' : (cleared ? 'cleared' : '')} ${lvl.bossKey ? 'boss-flag' : ''}`;
+        btn.style.left = lvl.px + '%'; btn.style.top = lvl.py + '%';
+        btn.innerHTML = locked ? '🔒' : (lvl.bossKey ? '👑<br>БОСС' : `🚩<br>${idx+1}`);
+        if (!locked) btn.onclick = () => openPrep(idx);
+        layer.appendChild(btn);
+    });
+    const mCanv = document.getElementById('mapCanvas'), mCtx = mCanv.getContext('2d');
+    mCanv.width = mCanv.offsetWidth || 380; mCanv.height = mCanv.offsetHeight || 500;
+    mCtx.clearRect(0, 0, mCanv.width, mCanv.height);
+    mCtx.strokeStyle = '#d4ae78'; mCtx.lineWidth = 5; mCtx.setLineDash([8, 6]);
+    mCtx.beginPath();
+    LEVELS.forEach((l, i) => {
+        let x = (l.px / 100) * mCanv.width, y = (l.py / 100) * mCanv.height;
+        i === 0 ? mCtx.moveTo(x, y) : mCtx.lineTo(x, y);
+    });
+    mCtx.stroke();
+}
+function openCredits(v) {
+    document.getElementById('cred-header').innerText = v ? '🎉 ВЫ ПРОШЛИ ВСЕ 15 УРОВНЕЙ! 🎉' : 'ℹ️ ОБ ИГРЕ И АВТОРАХ';
+    document.getElementById('credits-modal').classList.remove('hidden');
+}
+function openBestiary(bk) {
+    document.getElementById('biome-tabs').innerHTML = Object.keys(BIOMES).map(k =>
+        `<button class="tab-btn ${k===bk?'active':''}" onclick="openBestiary('${k}')">${BIOMES[k].name}</button>`
+    ).join('');
+    document.getElementById('bestiary-list').innerHTML = BIOMES[bk].enemies.map(ek => {
+        let e = ENEMY_TYPES[ek];
+        return `<div class="tower-row"><div><b>${e.name}</b><br><small style="color:#aaa">HP:${e.hp} | Скор:${e.spd}${e.tDmg>0?' | ⚔️ По башням:'+e.tDmg:''}</small></div><div style="color:#ff7675;font-weight:bold">💔-${e.cDmg}<br><small style="color:#ffd700">💰+${e.rew}</small></div></div>`;
+    }).join('');
+    document.getElementById('bestiary-modal').classList.remove('hidden');
+}
+function openShop(tab) { updateGemsUI(); renderShop(tab); document.getElementById('shop-modal').classList.remove('hidden'); }
+function renderShop(tab) {
+    ['towers','magic','skins'].forEach(t => document.getElementById('tab-'+t).className = 'tab-btn ' + (tab===t?'active':''));
+    const list = document.getElementById('shop-list');
+    if (tab === 'towers') {
+        list.innerHTML = Object.keys(TOWERS).map(k => {
+            let t = TOWERS[k], lvl = save.tLvl[k], cost = lvl * 20;
+            return `<div class="tower-row"><div><b>${t.name}</b> <span style="color:#ffd700">Ур.${lvl}</span><br><small style="color:#aaa">Урон:${Math.round(t.dmg*(1+(lvl-1)*0.2))} | HP:${t.hp+(lvl-1)*25}</small></div><button class="act-btn" style="background:${save.gems>=cost?'#8e44ad':'#444'}" ${save.gems<cost?'disabled':''} onclick="buyUpg('tLvl','${k}',${cost},'towers')">⬆️ 💎${cost}</button></div>`;
+        }).join('');
+    } else if (tab === 'magic') {
+        list.innerHTML = [
+            { k: 'meteor', name: '☄️ Метеорит', desc: `Урон: ${65 + (save.mLvl.meteor-1)*25}` },
+            { k: 'freeze', name: '❄️ Шторм',    desc: `Заморозка: ${(3 + save.mLvl.freeze*0.6).toFixed(1)}с` }
+        ].map(s => {
+            let lvl = save.mLvl[s.k], cost = lvl * 25;
+            return `<div class="tower-row"><div><b>${s.name}</b> <span style="color:#81ecec">Ур.${lvl}</span><br><small style="color:#aaa">${s.desc}</small></div><button class="act-btn" style="background:${save.gems>=cost?'#0984e3':'#444'}" ${save.gems<cost?'disabled':''} onclick="buyUpg('mLvl','${s.k}',${cost},'magic')">⬆️ 💎${cost}</button></div>`;
+        }).join('');
+    } else {
+        list.innerHTML = Object.keys(SKINS).map(k => {
+            let s = SKINS[k], ow = save.skins.includes(k), eq = save.eqSkin === k;
+            return `<div class="tower-row"><div><b>${s.name}</b></div><button class="act-btn" style="background:${eq?'#27ae60':(ow?'#2980b9':(save.gems>=s.cost?'#d35400':'#444'))}" onclick="handleSkin('${k}')">${eq?'✅ Надет':(ow?'Надеть':'💎 '+s.cost)}</button></div>`;
+        }).join('');
+    }
+}
+function buyUpg(c, k, cost, tab) { if (save.gems < cost) return; save.gems -= cost; save[c][k]++; save.upgTutDone = true; persist(); renderShop(tab); }
+function handleSkin(k) {
+    if (save.skins.includes(k)) { save.eqSkin = k; persist(); renderShop('skins'); return; }
+    let c = SKINS[k].cost; if (save.gems < c) return;
+    save.gems -= c; save.skins.push(k); save.eqSkin = k; persist(); renderShop('skins');
+}
+let prepIdx = 0;
+function openPrep(i) {
+    prepIdx = i; document.getElementById('prep-title').innerText = LEVELS[i].name;
+    document.getElementById('prep-desc').innerHTML = LEVELS[i].paths.length > 1 ? '⚠️ <b>2 дороги!</b> Выберите 3 башни:' : 'Выберите <b>3 башни</b>:';
+    renderArsenal(); document.getElementById('prep-modal').classList.remove('hidden');
+}
+function renderArsenal() {
+    document.getElementById('arsenal-grid').innerHTML = Object.keys(TOWERS).map(k => {
+        let t = TOWERS[k], s = save.deck.includes(k);
+        return `<div class="ars-item ${s?'selected':''}" onclick="toggleDeck('${k}')"><b>${t.name}</b> (Ур.${save.tLvl[k]})<br><small style="color:#ffd700">💰 ${t.cost}</small></div>`;
+    }).join('');
+    const b = document.getElementById('start-battle-btn');
+    b.disabled = save.deck.length !== 3;
+    b.innerText = save.deck.length === 3 ? '⚔️ В БОЙ!' : `Ещё ${3 - save.deck.length}`;
+}
+function toggleDeck(k) {
+    if (save.deck.includes(k)) save.deck = save.deck.filter(x => x !== k);
+    else if (save.deck.length < 3) save.deck.push(k);
+    persist(); renderArsenal();
+}
+
+let curLvlIdx = 0, curLvl = LEVELS[0], curBiome = BIOMES.forest, buildSpots = [], decor = [], tutStep = 0, gameSpeed = 1;
+let gold = 200, lives = 20, wave = 0, waveActive = false, gameOver = false, selectedSpot = null;
+let manualTower = null, isFiring = false, aimX = 200, aimY = 280, activeSpell = null, spellCD = { meteor: 0, freeze: 0 };
+let enemies = [], towers = [], projectiles = [], enemyShots = [], effects = [], spawnQueue = [], spawnTimer = 0;
+
+function launchBattle() {
+    closeModals(); showScreen('game-screen');
+    curLvlIdx = prepIdx; curLvl = LEVELS[prepIdx]; curBiome = BIOMES[curLvl.biome];
+    buildSpots = curLvl.spots.map(s => ({ x: s.x, y: s.y, tower: null }));
+    decor = Array.from({length: 16}, () => ({ x: 18 + Math.random()*364, y: 18 + Math.random()*524, s: 10 + Math.random()*10 }));
+    gold = curLvl.gold; lives = 20; wave = 0; waveActive = false; gameOver = false;
+    selectedSpot = null; manualTower = null; isFiring = false; activeSpell = null; gameSpeed = 1;
+    spellCD = { meteor: 0, freeze: 0 }; enemies = []; towers = []; projectiles = []; enemyShots = []; effects = []; spawnQueue = [];
+    tutStep = curLvlIdx === 0 ? 1 : 0;
+    document.getElementById('max-wave').innerText = curLvl.waves;
+    document.getElementById('speed-btn').innerText = '⏩x1';
+    updateUI();
+}
+function toggleSpeed() { gameSpeed = gameSpeed === 1 ? 2 : 1; document.getElementById('speed-btn').innerText = '⏩x' + gameSpeed; }
+function selectSpell(s) { if (spellCD[s] > 0) return; activeSpell = activeSpell === s ? null : s; document.getElementById('sp-meteor').classList.toggle('active', activeSpell === 'meteor'); }
+function castFreeze() {
+    if (spellCD.freeze > 0 || !enemies.length) return;
+    spellCD.freeze = 700; playTone(600, 'sine', 0.4);
+    enemies.forEach(e => e.slow = 180 + save.mLvl.freeze * 35);
+    effects.push({ x: W/2, y: H/2, r: 260, col: 'rgba(116,185,255,0.35)', life: 20 });
+}
+    for (let i = effects.length - 1; i >= 0; i--) if (--effects[i].life <= 0) effects.splice(i, 1);
+}
+function hitEnemy(e, d, s) { if (!e || e.hp <= 0) return; e.hp -= d; if (s) e.slow = 90; if (e.hp <= 0) { gold += e.rew; let i = enemies.indexOf(e); if (i !== -1) enemies.splice(i, 1); updateUI(); } }
+function draw() {
+    if (document.getElementById('game-screen').classList.contains('hidden')) return;
+    ctx.fillStyle = curBiome.bg; ctx.fillRect(0, 0, W, H);
+    decor.forEach(d => {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(d.x + 3, d.y + 5, d.s * 0.8, d.s * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = curLvl.biome === 'volcano' ? '#ff5722' : (curLvl.biome === 'snow' ? '#ecf0f1' : (curLvl.biome === 'desert' ? '#27ae60' : '#2d5a1e'));
+        ctx.beginPath();
+        if (curLvl.biome === 'forest' || curLvl.biome === 'snow') { ctx.moveTo(d.x, d.y - d.s); ctx.lineTo(d.x - d.s * 0.8, d.y + d.s * 0.5); ctx.lineTo(d.x + d.s * 0.8, d.y + d.s * 0.5); }
+        else if (curLvl.biome === 'mountain' || curLvl.biome === 'dark') ctx.rect(d.x - d.s * 0.55, d.y - d.s * 0.55, d.s * 1.1, d.s * 1.1);
+        else ctx.arc(d.x, d.y, d.s * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    curLvl.paths.forEach(pt => { [[curBiome.brd, 48], [curBiome.road, 38]].forEach(([c, w]) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pt.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); }); });
+    buildSpots.forEach(s => {
+        ctx.beginPath(); ctx.arc(s.x, s.y, 22, 0, Math.PI * 2); ctx.fillStyle = s === selectedSpot ? 'rgba(255,215,0,0.45)' : 'rgba(0,0,0,0.38)'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = s === selectedSpot ? '#ffd700' : 'rgba(255,255,255,0.45)'; ctx.stroke();
+        if (s === selectedSpot && s.tower && !manualTower) { ctx.beginPath(); ctx.arc(s.x, s.y, s.tower.range, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill(); }
+    });
+    const sk = SKINS[save.eqSkin] || SKINS.default;
+    towers.forEach(t => {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(t.x, t.y + 12, 20, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = t === manualTower ? '#c0392b' : (t.level === 3 ? '#f39c12' : sk.base); ctx.fillRect(t.x - 15, t.y - 16, 30, 26);
+        ctx.strokeStyle = sk.glow || '#111'; ctx.lineWidth = 2; ctx.strokeRect(t.x - 15, t.y - 16, 30, 26);
+        ctx.fillStyle = t.color; ctx.fillRect(t.x - 17, t.y - 22, 34, 8); ctx.strokeRect(t.x - 17, t.y - 22, 34, 8);
+        ctx.save(); ctx.translate(t.x, t.y - 20); ctx.rotate(t.angle);
+        if (t.type === 'archer') { ctx.fillStyle = '#ffeaa7'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#d35400'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(5, 0, 9, -1.1, 1.1); ctx.stroke(); }
+        else { ctx.fillStyle = '#222'; ctx.fillRect(0, -4, 15 + t.level * 2, 8); }
+        ctx.restore();
+        if (t.hp < t.maxHp) { ctx.fillStyle = '#000'; ctx.fillRect(t.x - 15, t.y - 31, 30, 4); ctx.fillStyle = '#00e676'; ctx.fillRect(t.x - 15, t.y - 31, 30 * (t.hp / t.maxHp), 4); }
+        ctx.fillStyle = '#ffd700'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(t.level), t.x, t.y + 22);
+    });
+    enemies.forEach(e => {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 6, e.rad, e.rad * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = e.slow > 0 ? '#74b9ff' : e.body; ctx.beginPath(); ctx.ellipse(e.x, e.y - 2, e.rad * 0.85, e.rad, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#111'; ctx.stroke();
+        ctx.fillStyle = e.hat; ctx.beginPath(); ctx.arc(e.x, e.y - e.rad * 0.9, e.rad * 0.65, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (e.weapon === 'shield') { ctx.fillStyle = '#bdc3c7'; ctx.fillRect(e.x - e.rad - 2, e.y - 6, 6, 12); }
+        if (e.weapon === 'bow') { ctx.strokeStyle = '#f39c12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x + e.rad, e.y - 2, 7, -1, 1); ctx.stroke(); }
+        if (e.weapon === 'staff') { ctx.strokeStyle = '#00f2fe'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(e.x + e.rad, e.y + 5); ctx.lineTo(e.x + e.rad, e.y - 14); ctx.stroke(); }
+        if (e.isBoss) { ctx.fillStyle = '#ffd700'; ctx.fillText('👑', e.x, e.y - e.rad * 1.6); }
+        ctx.fillStyle = '#c0392b'; ctx.fillRect(e.x - 12, e.y - e.rad * 1.8 - 6, 24, 4);
+        ctx.fillStyle = '#2ecc71'; ctx.fillRect(e.x - 12, e.y - e.rad * 1.8 - 6, 24 * Math.max(0, e.hp / e.maxHp), 4);
+    });
+    projectiles.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, p.splash ? 5 : 3.5, 0, Math.PI * 2); ctx.fillStyle = p.col; ctx.fill(); });
+    enemyShots.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, Math.PI * 2); ctx.fillStyle = '#ff4757'; ctx.fill(); });
+    effects.forEach(ef => { ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2); ctx.fillStyle = ef.col; ctx.fill(); });
+    if (manualTower && isFiring) {
+        ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(aimX, aimY, 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(aimX - 18, aimY); ctx.lineTo(aimX + 18, aimY); ctx.moveTo(aimX, aimY - 18); ctx.lineTo(aimX, aimY + 18); ctx.stroke();
+    }
+}
+function loop() { for (let s = 0; s < gameSpeed; s++) stepPhysics(); draw(); requestAnimationFrame(loop); }
+updateGemsUI(); loop();
+</script>
+</body>
+</html>
+
+
